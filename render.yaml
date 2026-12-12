@@ -18,15 +18,15 @@ envVarGroups:
 
 services:
   - type: keyvalue
-    name: jsearch-redis-sg
-    region: singapore
+    name: jsearch-redis
+    region: oregon
     plan: free
     maxmemoryPolicy: allkeys-lru
     ipAllowList: []
   - type: web
     name: jsearch-web
     runtime: docker
-    region: singapore
+    region: oregon
     plan: free
     dockerfilePath: ./frontend/Dockerfile
     dockerContext: ./frontend
@@ -45,7 +45,7 @@ services:
   - type: web
     name: jsearch-search-api
     runtime: docker
-    region: singapore
+    region: oregon
     plan: free
     dockerfilePath: ./backend/Dockerfile.search
     dockerContext: ./backend
@@ -57,7 +57,7 @@ services:
       - key: SPRING_DATA_REDIS_URL
         fromService:
           type: keyvalue
-          name: jsearch-redis-sg
+          name: jsearch-redis
           property: connectionString
       - key: SPRING_PROFILES_ACTIVE
         value: render
@@ -67,7 +67,7 @@ services:
   - type: web
     name: jsearch-crawler-api
     runtime: docker
-    region: singapore
+    region: oregon
     plan: free
     dockerfilePath: ./backend/Dockerfile.crawler
     dockerContext: ./backend
