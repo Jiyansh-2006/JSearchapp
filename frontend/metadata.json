@@ -1,0 +1,6 @@
+{
+  "name": "JSearch Engine",
+  "description": "A modern, high-performance search engine interface inspired by Google and Perplexity AI with real-time search, filters, autocomplete, history, dark/light theme, and customizable settings.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

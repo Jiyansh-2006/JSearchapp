@@ -1,0 +1,45 @@
+server:
+  port: ${PORT:8082}
+
+spring:
+  application:
+    name: crawler-service
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/jsearch_dev?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true}
+    username: ${SPRING_DATASOURCE_USERNAME:jsearch_app}
+    password: ${SPRING_DATASOURCE_PASSWORD:JSearchDev@2026!}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER:com.mysql.cj.jdbc.Driver}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+crawl:
+  max-pages: ${CRAWL_MAX_PAGES:100}
+  max-depth: ${CRAWL_MAX_DEPTH:3}
+  delay-ms: ${CRAWL_DELAY_MS:400}
+  worker-count: ${CRAWL_WORKER_COUNT:5}
+  max-attempts: ${CRAWL_MAX_ATTEMPTS:3}
+  initial-retry-delay-ms: ${CRAWL_INITIAL_RETRY_DELAY_MS:30000}
+  same-domain-only: ${CRAWL_SAME_DOMAIN_ONLY:false}
+  max-domains: ${CRAWL_MAX_DOMAINS:0}
+
+search-service:
+  base-url: ${SEARCH_SERVICE_BASE_URL:http://localhost:8081/api}
+  api-key: ${SEARCH_SERVICE_API_KEY:${JSEARCH_API_KEY:}}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+  endpoint:
+    health:
+      show-details: never

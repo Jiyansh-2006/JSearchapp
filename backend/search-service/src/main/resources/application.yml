@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: search-service
+
+  profiles:
+    active: dev
+
+  jpa:
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC

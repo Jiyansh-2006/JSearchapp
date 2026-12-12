@@ -1,0 +1,26 @@
+FROM eclipse-temurin:25-jdk AS build
+
+WORKDIR /app
+
+COPY pom.xml .
+COPY search-service/pom.xml search-service/pom.xml
+COPY crawler-service/pom.xml crawler-service/pom.xml
+
+RUN apt-get update \
+    && apt-get install -y maven \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY crawler-service/src crawler-service/src
+
+RUN mvn -pl crawler-service -am clean package -DskipTests
+
+
+FROM eclipse-temurin:25-jre
+
+WORKDIR /app
+
+COPY --from=build /app/crawler-service/target/crawler-service-1.0-SNAPSHOT.jar app.jar
+
+EXPOSE 8082
+
+ENTRYPOINT ["java", "-jar", "app.jar"]

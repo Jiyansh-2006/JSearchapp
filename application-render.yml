@@ -1,0 +1,46 @@
+server:
+  port: ${PORT:8082}
+
+spring:
+  application:
+    name: crawler-service
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  data:
+    redis:
+      url: ${SPRING_DATA_REDIS_URL}
+
+crawl:
+  max-pages: ${CRAWL_MAX_PAGES:20}
+  max-depth: ${CRAWL_MAX_DEPTH:2}
+  delay-ms: ${CRAWL_DELAY_MS:1000}
+  worker-count: ${CRAWL_WORKER_COUNT:3}
+  max-attempts: ${CRAWL_MAX_ATTEMPTS:3}
+  initial-retry-delay-ms: ${CRAWL_INITIAL_RETRY_DELAY_MS:300000}
+  same-domain-only: ${CRAWL_SAME_DOMAIN_ONLY:false}
+  max-domains: ${CRAWL_MAX_DOMAINS:10}
+
+search-service:
+  base-url: ${SEARCH_SERVICE_BASE_URL}
+  api-key: ${SEARCH_SERVICE_API_KEY}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

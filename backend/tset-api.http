@@ -1,0 +1,10 @@
+### Create test document
+
+POST http://localhost:8081/api/v1/documents
+Content-Type: application/json
+
+{
+  "url": "https://example.com",
+  "title": "Example Domain",
+  "content": "This is a test document for JSearch."
+}

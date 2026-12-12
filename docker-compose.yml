@@ -1,0 +1,133 @@
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: jsearch-mysql
+    restart: unless-stopped
+
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in the root .env file}
+      MYSQL_DATABASE: jsearch_dev
+      MYSQL_USER: jsearch_app
+      MYSQL_PASSWORD: ${MYSQL_APP_PASSWORD:?Set MYSQL_APP_PASSWORD in the root .env file}
+
+    ports:
+      - "3307:3306"
+
+    volumes:
+      - jsearch_mysql_data:/var/lib/mysql
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\""
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+
+  redis:
+    image: redis:7
+    container_name: jsearch-redis
+    restart: unless-stopped
+
+    ports:
+      - "6379:6379"
+
+    volumes:
+      - jsearch_redis_data:/data
+
+    command: redis-server --appendonly yes
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "redis-cli",
+          "ping"
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+
+  search-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.search
+
+    container_name: jsearch-search-service
+    restart: unless-stopped
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    ports:
+      - "8081:8081"
+
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SERVER_PORT: 8081
+
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/jsearch_dev?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: jsearch_app
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_APP_PASSWORD:?Set MYSQL_APP_PASSWORD in the root .env file}
+
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+
+      SPRING_FLYWAY_ENABLED: "true"
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget --no-verbose --tries=1 --spider http://localhost:8081/api/actuator/health || exit 1"
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+
+
+  crawler-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.crawler
+
+    container_name: jsearch-crawler-service
+    restart: unless-stopped
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+      search-service:
+        condition: service_healthy
+
+    ports:
+      - "8082:8082"
+
+    environment:
+      SERVER_PORT: 8082
+
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/jsearch_dev?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: jsearch_app
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_APP_PASSWORD:?Set MYSQL_APP_PASSWORD in the root .env file}
+
+      SEARCH_SERVICE_BASE_URL: http://search-service:8081/api
+      SEARCH_SERVICE_API_KEY: ${JSEARCH_API_KEY:?Set JSEARCH_API_KEY in the root .env file}
+
+
+volumes:
+
+  jsearch_mysql_data:
+    name: jsearch_mysql_data
+
+  jsearch_redis_data:
+    name: jsearch_redis_data
