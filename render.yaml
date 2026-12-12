@@ -11,10 +11,14 @@ envVarGroups:
     envVars:
       - key: JSEARCH_CRAWLER_API_KEY
         generateValue: true
+  - name: jsearch-api-auth
+    envVars:
+      - key: JSEARCH_API_KEY
+        generateValue: true
 
 services:
   - type: keyvalue
-    name: jsearch-redis
+    name: jsearch-redis-sg
     region: singapore
     plan: free
     maxmemoryPolicy: allkeys-lru
@@ -30,6 +34,7 @@ services:
     healthCheckPath: /api/health
     envVars:
       - fromGroup: jsearch-crawler-auth
+      - fromGroup: jsearch-api-auth
       - key: JSEARCH_BACKEND_URL
         value: https://jsearch-search-api.onrender.com/api
       - key: JSEARCH_CRAWLER_URL
@@ -48,10 +53,11 @@ services:
     healthCheckPath: /api/actuator/health
     envVars:
       - fromGroup: jsearch-render-datastores
+      - fromGroup: jsearch-api-auth
       - key: SPRING_DATA_REDIS_URL
         fromService:
           type: keyvalue
-          name: jsearch-redis
+          name: jsearch-redis-sg
           property: connectionString
       - key: SPRING_PROFILES_ACTIVE
         value: render
@@ -70,6 +76,7 @@ services:
     envVars:
       - fromGroup: jsearch-render-datastores
       - fromGroup: jsearch-crawler-auth
+      - fromGroup: jsearch-api-auth
       - key: SPRING_PROFILES_ACTIVE
         value: render
       - key: SERVER_PORT

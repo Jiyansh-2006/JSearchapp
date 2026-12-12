@@ -110,6 +110,76 @@ class ApiKeyServiceTest {
     }
 
     @Test
+    void shouldBootstrapServiceUserAndApiKey() {
+        String rawKey = "jsk_render_service_key";
+        String keyHash = apiKeyService.hashKey(rawKey);
+        when(userRepository.findByUsername("jsearch-service"))
+                .thenReturn(Optional.empty());
+        when(userRepository.save(any(User.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(apiKeyRepository.findByKeyHash(keyHash))
+                .thenReturn(Optional.empty());
+        when(apiKeyRepository.save(any(ApiKey.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        apiKeyService.ensureServiceApiKey(rawKey);
+
+        verify(userRepository).save(argThat(user ->
+                "jsearch-service".equals(user.getUsername())
+                        && "!".equals(user.getPasswordHash())
+                        && "USER".equals(user.getRole())
+                        && user.getCreatedAt() != null
+        ));
+        verify(apiKeyRepository).save(argThat(apiKey ->
+                keyHash.equals(apiKey.getKeyHash())
+                        && apiKey.getRateLimit() == 100
+                        && apiKey.getCreatedAt() != null
+        ));
+    }
+
+    @Test
+    void shouldNotCreateDuplicateServiceApiKey() {
+        String rawKey = "jsk_render_service_key";
+        String keyHash = apiKeyService.hashKey(rawKey);
+        ApiKey existingKey = new ApiKey();
+        existingKey.setKeyHash(keyHash);
+        existingKey.setRevokedAt(null);
+        when(apiKeyRepository.findByKeyHash(keyHash))
+                .thenReturn(Optional.of(existingKey));
+
+        apiKeyService.ensureServiceApiKey(rawKey);
+
+        verify(userRepository, never()).save(any(User.class));
+        verify(apiKeyRepository, never()).save(any(ApiKey.class));
+    }
+
+    @Test
+    void shouldNotReactivateRevokedServiceApiKey() {
+        String rawKey = "jsk_revoked_service_key";
+        String keyHash = apiKeyService.hashKey(rawKey);
+        ApiKey revokedKey = new ApiKey();
+        revokedKey.setKeyHash(keyHash);
+        revokedKey.setRevokedAt(LocalDateTime.now());
+        when(apiKeyRepository.findByKeyHash(keyHash))
+                .thenReturn(Optional.of(revokedKey));
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> apiKeyService.ensureServiceApiKey(rawKey)
+        );
+
+        verify(apiKeyRepository, never()).save(any(ApiKey.class));
+    }
+
+    @Test
+    void shouldRejectBlankServiceApiKey() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> apiKeyService.ensureServiceApiKey(" ")
+        );
+    }
+
+    @Test
     void shouldUseDefaultRateLimitWhenNotProvided() {
 
         Long userId = 1L;
