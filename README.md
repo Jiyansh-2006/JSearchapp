@@ -92,11 +92,14 @@ it expires after 30 days.
 
 To prepare the services:
 
-1. Create a Neon PostgreSQL database and an Upstash Redis database in regions
-   close to Singapore.
-2. In Render, choose **New > Blueprint** and connect this repository. When
-   prompted for the `jsearch-render-datastores` environment group, enter the
-   Neon JDBC URL, database username/password, and Upstash `rediss://` URL.
+1. Confirm your Neon PostgreSQL database is available in a region close to
+   Singapore. Keep its connection details private.
+2. In Render, choose **New > Blueprint** and connect this repository. The
+   Blueprint creates the Express frontend, both Spring services, and a Render
+   Key Value instance for Redis. When prompted for the
+   `jsearch-render-datastores` environment group, enter the Neon JDBC URL and
+   database username/password. The Redis URL is wired automatically to the
+   search service over Render's private network.
 3. The Blueprint generates `JSEARCH_CRAWLER_API_KEY` and shares it only with
    the Express and crawler services. Do not copy it into source files or send
    it in chat.

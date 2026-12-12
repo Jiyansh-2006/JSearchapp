@@ -7,14 +7,18 @@ envVarGroups:
         sync: false
       - key: SPRING_DATASOURCE_PASSWORD
         sync: false
-      - key: SPRING_DATA_REDIS_URL
-        sync: false
   - name: jsearch-crawler-auth
     envVars:
       - key: JSEARCH_CRAWLER_API_KEY
         generateValue: true
 
 services:
+  - type: keyvalue
+    name: jsearch-redis
+    region: singapore
+    plan: free
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: []
   - type: web
     name: jsearch-web
     runtime: docker
@@ -44,6 +48,11 @@ services:
     healthCheckPath: /api/actuator/health
     envVars:
       - fromGroup: jsearch-render-datastores
+      - key: SPRING_DATA_REDIS_URL
+        fromService:
+          type: keyvalue
+          name: jsearch-redis
+          property: connectionString
       - key: SPRING_PROFILES_ACTIVE
         value: render
       - key: SERVER_PORT
