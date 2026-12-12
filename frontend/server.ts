@@ -2,7 +2,6 @@ import express from 'express';
 import { readFile } from 'node:fs/promises';
 import path from 'path';
 import dotenv from 'dotenv';
-import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
 import {
   TRENDING_SEARCHES,
@@ -50,8 +49,14 @@ const CRAWLER_SERVICE_URL =
   process.env.JSEARCH_CRAWLER_URL ||
   'http://localhost:8082';
 
+const CRAWLER_API_KEY = process.env.JSEARCH_CRAWLER_API_KEY?.trim();
+
 const SEARCH_SERVICE_API_KEY =
   process.env.JSEARCH_API_KEY;
+
+if (process.env.NODE_ENV === 'production' && !CRAWLER_API_KEY) {
+  throw new Error('JSEARCH_CRAWLER_API_KEY must be configured in production.');
+}
 
 // ----------------------------------------------------
 // IN-MEMORY SERVER HISTORY STORE
@@ -539,12 +544,19 @@ async function proxyCrawler(
   targetPath: string,
   options: RequestInit = {}
 ) {
+  if (!CRAWLER_API_KEY) {
+    return res.status(503).json({
+      error: 'Crawler service authentication is not configured',
+    });
+  }
+
   try {
     const response = await fetch(`${CRAWLER_SERVICE_URL}${targetPath}`, {
       ...options,
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
+        'X-API-Key': CRAWLER_API_KEY,
         ...(options.headers || {}),
       },
     });
@@ -603,7 +615,9 @@ app.post('/api/crawl/jobs/:id/cancel', (req, res) =>
 );
 
 function getPublicSiteUrl(): string | null {
-  const configuredUrl = process.env.PUBLIC_SITE_URL?.trim();
+  const configuredUrl =
+    process.env.PUBLIC_SITE_URL?.trim() ||
+    process.env.RENDER_EXTERNAL_URL?.trim();
   if (!configuredUrl) {
     return process.env.NODE_ENV === 'production'
       ? null
@@ -872,6 +886,7 @@ app.use((req, res, next) => {
 
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',

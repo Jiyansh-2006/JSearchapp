@@ -1,0 +1,45 @@
+{
+  "hosting": {
+    "public": "frontend/dist",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "index.html"
+    ],
+    "predeploy": [
+      "npm --prefix frontend ci",
+      "npm --prefix frontend run build"
+    ],
+    "rewrites": [
+      {
+        "source": "/api/**",
+        "run": {
+          "serviceId": "jsearch-web",
+          "region": "asia-south1"
+        }
+      },
+      {
+        "source": "/robots.txt",
+        "run": {
+          "serviceId": "jsearch-web",
+          "region": "asia-south1"
+        }
+      },
+      {
+        "source": "/sitemap.xml",
+        "run": {
+          "serviceId": "jsearch-web",
+          "region": "asia-south1"
+        }
+      },
+      {
+        "source": "**",
+        "run": {
+          "serviceId": "jsearch-web",
+          "region": "asia-south1"
+        }
+      }
+    ]
+  }
+}

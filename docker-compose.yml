@@ -122,6 +122,7 @@ services:
 
       SEARCH_SERVICE_BASE_URL: http://search-service:8081/api
       SEARCH_SERVICE_API_KEY: ${JSEARCH_API_KEY:?Set JSEARCH_API_KEY in the root .env file}
+      JSEARCH_CRAWLER_API_KEY: ${JSEARCH_CRAWLER_API_KEY:?Set JSEARCH_CRAWLER_API_KEY in the root .env file}
 
 
 volumes:
