@@ -123,10 +123,6 @@ const AI_CHAT_SYSTEM_INSTRUCTION = [
 ].join(' ');
 
 app.post('/api/ai/chat', async (req, res) => {
-  if (!ai) {
-    return res.status(503).json({ error: 'AI chat is unavailable. Configure GEMINI_API_KEY on the frontend server.' });
-  }
-
   const incoming = Array.isArray(req.body?.messages) ? req.body.messages : [];
   const messages = incoming
     .slice(-24)
@@ -144,6 +140,10 @@ app.post('/api/ai/chat', async (req, res) => {
   const latestMessage = messages[messages.length - 1].parts[0].text;
   if (isSexRelatedQuery(latestMessage)) {
     return res.json({ answer: "Sorry, I couldn't answer that." });
+  }
+
+  if (!ai) {
+    return res.status(503).json({ error: 'JSearch AI is temporarily unavailable. Please try again later.' });
   }
 
   try {
