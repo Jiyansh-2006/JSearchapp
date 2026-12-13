@@ -112,3 +112,10 @@ To prepare the services:
 Free services can sleep, restart, or reach their included usage limits. Review
 each provider's current limits before applying the Blueprint. Do not add a
 payment method if you want to remain strictly within $0 usage.
+
+
+
+Have a look if you want to have access to our chrome extension
+https://drive.google.com/file/d/1BT2bNd5XHQx5wnMRVelGUOUyPrrbzY53/view?usp=sharing
+
+just download the zip file, open chrome extension, enable developer mode, and load and unpack the zip file
