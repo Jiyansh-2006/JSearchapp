@@ -31,10 +31,10 @@ export const Logo: React.FC<LogoProps> = ({ size = 'md', showTagline = false }) 
   return (
     <div className="flex flex-col items-center justify-center select-none">
       <div className={`flex items-center font-semibold tracking-tight ${sizeClasses[size]}`}>
-        <span className={`relative flex shrink-0 items-center justify-center border border-white/70 bg-gradient-to-br from-indigo-500 via-blue-500 to-cyan-400 text-white shadow-[0_5px_14px_rgba(79,70,229,0.24)] ring-1 ring-indigo-500/10 dark:border-white/15 dark:from-indigo-400 dark:via-blue-400 dark:to-cyan-300 ${markSizes[size]}`}>
-          <span className="absolute inset-[3px] rounded-[inherit] border border-white/25" />
+        <span className={`relative flex shrink-0 items-center justify-center border border-[#434a37] bg-[#535d45] text-[#faf9f4] dark:border-[#758163] dark:bg-[#697753] ${markSizes[size]}`}>
+          <span className="absolute inset-[3px] rounded-[inherit] border border-white/20" />
           <Search className={`relative ${iconSizes[size]}`} strokeWidth={2.35} />
-          <span className="absolute right-[18%] top-[17%] h-[14%] w-[14%] rounded-full bg-amber-300 shadow-[0_0_8px_rgba(253,230,138,0.75)]" />
+          <span className="absolute right-[18%] top-[17%] h-[14%] w-[14%] rounded-full bg-[#e4c17a]" />
         </span>
         <div className="flex items-center">
           <span className="text-slate-950 dark:text-white">J</span>

@@ -194,7 +194,7 @@ export const SettingsPage: React.FC = () => {
         <div className="flex items-center justify-between gap-4 py-2 border-b border-gray-100 dark:border-gray-700/60">
           <div>
             <h4 className="text-sm font-semibold text-gray-900 dark:text-white">SafeSearch Filter</h4>
-            <p className="text-xs text-gray-500 dark:text-gray-400">Hide adult results in search. AI chat also avoids graphic sexual content.</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">Hide adult results in search. AI chat will not answer questions about sex.</p>
           </div>
 
           <input

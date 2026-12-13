@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight, Compass, Search, Sparkles, TrendingUp } from 'lucide-react';
+import { ArrowUpRight, Compass, MessageCircle, Search, TrendingUp } from 'lucide-react';
 import { Logo } from '../components/search/Logo';
 import { SearchBar } from '../components/search/SearchBar';
 import { SEOHead } from '../components/layout/SEOHead';
@@ -39,7 +39,7 @@ const ParticleField: React.FC = () => {
       particles = Array.from({ length: count }, () => {
         const x = Math.random() * width;
         const y = Math.random() * height;
-        return { x, y, ox: x, oy: y, vx: 0, vy: 0, r: 1.1 + Math.random() * 1.5, hue: [212, 224, 238, 258, 345][Math.floor(Math.random() * 5)], z: 0.25 + Math.random() * 0.75 };
+        return { x, y, ox: x, oy: y, vx: 0, vy: 0, r: 1.1 + Math.random() * 1.5, hue: [34, 48, 82, 108][Math.floor(Math.random() * 4)], z: 0.25 + Math.random() * 0.75 };
       });
     };
 
@@ -80,7 +80,7 @@ const ParticleField: React.FC = () => {
         dot.x += dot.vx;
         dot.y += dot.vy;
         ctx.beginPath();
-        ctx.fillStyle = `hsla(${dot.hue}, 76%, 55%, ${0.32 + dot.z * 0.4})`;
+        ctx.fillStyle = `hsla(${dot.hue}, 30%, 42%, ${0.25 + dot.z * 0.3})`;
         ctx.arc(x, y, dot.r * depth, 0, Math.PI * 2);
         ctx.fill();
       }
@@ -103,7 +103,7 @@ const ParticleField: React.FC = () => {
               const distance = Math.hypot(dot.x - neighbor.x, dot.y - neighbor.y);
               if (distance < 62) {
                 ctx.beginPath();
-                ctx.strokeStyle = `rgba(99,102,241,${(1 - distance / 62) * 0.16 * Math.min(dot.z, neighbor.z)})`;
+                ctx.strokeStyle = `rgba(104,116,82,${(1 - distance / 62) * 0.18 * Math.min(dot.z, neighbor.z)})`;
                 ctx.lineWidth = 0.7;
                 ctx.moveTo(dot.x, dot.y);
                 ctx.lineTo(neighbor.x, neighbor.y);
@@ -159,7 +159,7 @@ export const HomePage: React.FC = () => {
 
   return (
     <main className="relative isolate flex min-h-[calc(100vh-8rem)] flex-col items-center overflow-hidden px-5 pb-20 pt-16 sm:pt-24">
-      <SEOHead title="JSearch — A clearer way to search" description="Search web pages, images, news, videos, shopping links, and research from one place." path="/" structuredData={websiteStructuredData} />
+      <SEOHead title="JSearch - A clearer way to search" description="Search web pages, images, news, videos, shopping links, and research from one place." path="/" structuredData={websiteStructuredData} />
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[620px] opacity-80 [mask-image:linear-gradient(to_bottom,black,transparent)]">
         <ParticleField />
       </div>
@@ -207,9 +207,9 @@ export const HomePage: React.FC = () => {
       <button
         type="button"
         onClick={() => { clearSearch(); setCategory('ai'); navigate('/search?category=ai'); }}
-        className="relative z-10 mt-7 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/70 px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:border-indigo-300 hover:text-indigo-700 dark:border-white/10 dark:bg-white/[0.035] dark:text-slate-300 dark:hover:border-indigo-400/40 dark:hover:text-indigo-200"
+        className="relative z-10 mt-7 inline-flex items-center gap-2 rounded-full border border-[#deddd5] bg-white/70 px-4 py-2 text-sm font-medium text-[#45473f] shadow-sm transition hover:border-[#a5ad96] hover:text-[#4f5d40] dark:border-white/10 dark:bg-white/[0.035] dark:text-slate-300 dark:hover:border-[#858f70] dark:hover:text-[#c6ceb5]"
       >
-        <Sparkles className="h-4 w-4 text-indigo-500 dark:text-indigo-300" /> Ask JSearch AI anything
+        <MessageCircle className="h-4 w-4 text-[#697753] dark:text-[#b5c09b]" /> Ask JSearch AI anything
       </button>
     </main>
   );

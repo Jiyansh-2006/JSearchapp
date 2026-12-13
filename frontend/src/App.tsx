@@ -43,7 +43,7 @@ export default function App() {
     <ThemeProvider>
       <SearchProvider>
         <BrowserRouter>
-          <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#0A0A0C] text-slate-900 dark:text-slate-100 font-sans transition-colors duration-200 selection:bg-indigo-500/30">
+          <div className="min-h-screen flex flex-col bg-[#f7f6f2] text-[#292a25] dark:bg-[#171815] dark:text-[#eeeee8] font-sans transition-colors duration-200 selection:bg-[#7b8768]/25">
             <Navbar />
             <div className="flex-1 flex flex-col">
               <AnimatedRoutes />

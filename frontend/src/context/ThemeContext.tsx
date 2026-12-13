@@ -35,7 +35,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       root.style.colorScheme = computedDark ? 'dark' : 'light';
       document
         .querySelector('meta[name="theme-color"]')
-        ?.setAttribute('content', computedDark ? '#0a0a0c' : '#f8fafc');
+        ?.setAttribute('content', computedDark ? '#171815' : '#f7f6f2');
     };
 
     applyTheme();
