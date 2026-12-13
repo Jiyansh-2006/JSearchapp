@@ -1419,7 +1419,7 @@ export async function buildAIOverview(
         `Respond strictly as valid JSON with keys: "summary" (string, 2-3 concise sentences), "keyPoints" (array of 3-4 concise bullet strings with **bold** lead-ins), and "suggestedFollowUps" (array of 3 concise follow-up questions).`;
 
       const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.5-flash-lite',
         contents: prompt,
       });
 

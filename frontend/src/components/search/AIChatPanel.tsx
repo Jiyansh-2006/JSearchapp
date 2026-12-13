@@ -3,6 +3,91 @@ import { ArrowUp, Bot, LoaderCircle, MessageCircle, UserRound } from 'lucide-rea
 
 type ChatMessage = { role: 'user' | 'assistant'; content: string };
 
+const renderInlineMarkdown = (text: string, keyPrefix: string): React.ReactNode[] => {
+  const tokens = text.replace(/\\([*_`])/g, '$1').split(/(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*]+\*|_[^_]+_)/g);
+  return tokens.map((token, index) => {
+    const key = `${keyPrefix}-${index}`;
+    if ((token.startsWith('**') && token.endsWith('**')) || (token.startsWith('__') && token.endsWith('__'))) {
+      return <strong key={key} className="font-semibold text-slate-900 dark:text-slate-100">{token.slice(2, -2)}</strong>;
+    }
+    if (token.startsWith('`') && token.endsWith('`')) {
+      return <code key={key} className="rounded bg-slate-200/70 px-1 py-0.5 font-mono text-[0.9em] dark:bg-white/10">{token.slice(1, -1)}</code>;
+    }
+    if ((token.startsWith('*') && token.endsWith('*')) || (token.startsWith('_') && token.endsWith('_'))) {
+      return <em key={key}>{token.slice(1, -1)}</em>;
+    }
+    return token;
+  });
+};
+
+const renderAssistantContent = (content: string): React.ReactNode => {
+  const lines = content.replace(/\r/g, '').replace(/^(\s*\d+)\\\./gm, '$1.').split('\n');
+  const blocks: React.ReactNode[] = [];
+  let paragraph: string[] = [];
+  let index = 0;
+  let blockIndex = 0;
+
+  const flushParagraph = () => {
+    if (!paragraph.length) return;
+    const paragraphIndex = blockIndex++;
+    blocks.push(<p key={`p-${paragraphIndex}`}>{renderInlineMarkdown(paragraph.join(' '), `p-${paragraphIndex}`)}</p>);
+    paragraph = [];
+  };
+
+  while (index < lines.length) {
+    const line = lines[index].trim();
+    if (!line) {
+      flushParagraph();
+      index++;
+      continue;
+    }
+
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
+    if (heading) {
+      flushParagraph();
+      const HeadingTag = heading[1].length === 1 ? 'h3' : 'h4';
+      blocks.push(<HeadingTag key={`h-${index}`} className="font-semibold leading-6 text-slate-900 first:mt-0 dark:text-slate-100">{renderInlineMarkdown(heading[2], `h-${index}`)}</HeadingTag>);
+      index++;
+      continue;
+    }
+
+    const ordered = line.match(/^\d+[.)]\s+(.+)$/);
+    const unordered = line.match(/^[-*+]\s+(.+)$/);
+    if (ordered || unordered) {
+      flushParagraph();
+      const isOrdered = Boolean(ordered);
+      const listIndex = index++;
+      const items = [isOrdered ? ordered![1] : unordered![1]];
+      while (index < lines.length) {
+        const item = lines[index].trim().match(isOrdered ? /^\d+[.)]\s+(.+)$/ : /^[-*+]\s+(.+)$/);
+        if (!item) break;
+        items.push(item[1]);
+        index++;
+      }
+      const ListTag = isOrdered ? 'ol' : 'ul';
+      blocks.push(
+        <ListTag key={`list-${listIndex}`} className={`${isOrdered ? 'list-decimal' : 'list-disc'} space-y-2 pl-5 marker:text-[#687456]`}>
+          {items.map((item, itemIndex) => <li key={itemIndex} className="pl-1">{renderInlineMarkdown(item, `list-${listIndex}-${itemIndex}`)}</li>)}
+        </ListTag>,
+      );
+      continue;
+    }
+
+    if (line.startsWith('> ')) {
+      flushParagraph();
+      blocks.push(<blockquote key={`q-${index}`} className="border-l-2 border-[#899374] pl-3 text-slate-600 dark:text-slate-300">{renderInlineMarkdown(line.slice(2), `q-${index}`)}</blockquote>);
+      index++;
+      continue;
+    }
+
+    paragraph.push(line);
+    index++;
+  }
+
+  flushParagraph();
+  return <div className="space-y-3 break-words">{blocks}</div>;
+};
+
 const STARTERS = [
   'Explain a tricky idea in simple terms',
   'Help me plan a weekend project',
@@ -94,7 +179,9 @@ export const AIChatPanel: React.FC<{ initialPrompt?: string }> = ({ initialPromp
         {messages.map((message, index) => (
           <div key={`${message.role}-${index}`} className={`flex gap-3 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             {message.role === 'assistant' && <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#535d45] text-white"><Bot className="h-4 w-4" /></span>}
-            <div className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-6 ${message.role === 'user' ? 'rounded-br-md bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : 'rounded-bl-md bg-slate-50 text-slate-700 dark:bg-white/[0.055] dark:text-slate-200'}`}>{message.content}</div>
+            <div className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-6 ${message.role === 'user' ? 'whitespace-pre-wrap rounded-br-md bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : 'rounded-bl-md bg-slate-50 text-slate-700 dark:bg-white/[0.055] dark:text-slate-200'}`}>
+              {message.role === 'assistant' ? renderAssistantContent(message.content) : message.content}
+            </div>
             {message.role === 'user' && <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-slate-600 dark:bg-white/10 dark:text-slate-300"><UserRound className="h-4 w-4" /></span>}
           </div>
         ))}

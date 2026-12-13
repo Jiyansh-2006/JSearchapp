@@ -19,6 +19,7 @@
       "name": "JSearch",
       "keyword": "jsearch",
       "search_url": "https://jsearch-web.onrender.com/search?q={searchTerms}",
+      "favicon_url": "brand-mark.svg",
       "encoding": "UTF-8",
       "is_default": false
     }
