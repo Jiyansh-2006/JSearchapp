@@ -102,12 +102,9 @@ To prepare the services:
    search service over Render's private network.
 3. The Blueprint generates `JSEARCH_CRAWLER_API_KEY` and shares it only with
    the Express and crawler services. Do not copy it into source files or send
-   it in chat.
-4. The search service's API keys are stored as hashes in PostgreSQL. There is
-   currently no first-key bootstrap flow, so crawler indexing into the search
-   database must be initialized before setting `JSEARCH_API_KEY` on the
-   frontend and `SEARCH_SERVICE_API_KEY` on the crawler. The frontend's live
-   provider fallback can still serve web results without this key.
+   it in chat. The Blueprint also generates `JSEARCH_API_KEY` for the frontend,
+   search service, and crawler. The search service creates its service account
+   and stores only the key hash in PostgreSQL during startup.
 
 Free services can sleep, restart, or reach their included usage limits. Review
 each provider's current limits before applying the Blueprint. Do not add a

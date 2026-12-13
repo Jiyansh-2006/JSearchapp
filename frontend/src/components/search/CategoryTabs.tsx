@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import {
   Globe,
-  Sparkles,
+  MessageCircle,
   Image as ImageIcon,
   Newspaper,
   Video,
@@ -19,7 +19,7 @@ interface CategoryTabsProps {
 
 const TABS: { id: CategoryTab; label: string; icon: React.FC<{ className?: string }> }[] = [
   { id: 'all', label: 'All', icon: Globe },
-  { id: 'ai', label: 'AI Overview', icon: Sparkles },
+  { id: 'ai', label: 'AI Chat', icon: MessageCircle },
   { id: 'images', label: 'Images', icon: ImageIcon },
   { id: 'news', label: 'News', icon: Newspaper },
   { id: 'videos', label: 'Videos', icon: Video },
@@ -42,18 +42,18 @@ export const CategoryTabs: React.FC<CategoryTabsProps> = ({ activeTab, onTabChan
               onClick={() => onTabChange(tab.id)}
               className={`relative flex items-center gap-2 px-3.5 py-3 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
                 isActive
-                  ? 'text-indigo-600 dark:text-indigo-400 font-semibold'
+                  ? 'text-[#536046] dark:text-[#c0c9af] font-semibold'
                   : 'text-slate-600 dark:text-slate-400 hover:text-gray-900 dark:hover:text-gray-200'
               }`}
             >
-              <Icon className={`w-4 h-4 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'}`} />
+              <Icon className={`w-4 h-4 ${isActive ? 'text-[#536046] dark:text-[#c0c9af]' : 'text-slate-400'}`} />
               <span>{tab.label}</span>
 
               {/* Active Underline Pill */}
               {isActive && (
                 <motion.div
                   layoutId="activeTabUnderline"
-                  className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-indigo-500 to-violet-500 rounded-full"
+                  className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-[#697753]"
                 />
               )}
             </button>

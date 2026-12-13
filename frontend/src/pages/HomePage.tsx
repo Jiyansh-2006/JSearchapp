@@ -1,35 +1,142 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'motion/react';
-
-import {
-  TrendingUp,
-  Sparkles,
-  ArrowRight,
-  Globe2,
-  SlidersHorizontal,
-} from 'lucide-react';
-
+import { ArrowUpRight, Compass, MessageCircle, Search, TrendingUp } from 'lucide-react';
 import { Logo } from '../components/search/Logo';
 import { SearchBar } from '../components/search/SearchBar';
 import { SEOHead } from '../components/layout/SEOHead';
-
 import { useSearch } from '../context/SearchContext';
+import { TRENDING_SEARCHES } from '../utils/mockData';
 
-import {
-  TRENDING_SEARCHES,
-} from '../utils/mockData';
+type Particle = { x: number; y: number; ox: number; oy: number; vx: number; vy: number; r: number; hue: number; z: number };
 
+const ParticleField: React.FC = () => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let width = 0;
+    let height = 0;
+    let frame = 0;
+    let particles: Particle[] = [];
+    const pointer = { x: 0, y: 0, active: false };
+
+    const resize = () => {
+      const bounds = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = bounds.width;
+      height = bounds.height;
+      if (!pointer.active) {
+        pointer.x = width / 2;
+        pointer.y = height / 2;
+      }
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.min(260, Math.floor((width * height) / 5000));
+      particles = Array.from({ length: count }, () => {
+        const x = Math.random() * width;
+        const y = Math.random() * height;
+        return { x, y, ox: x, oy: y, vx: 0, vy: 0, r: 1.1 + Math.random() * 1.5, hue: [34, 48, 82, 108][Math.floor(Math.random() * 4)], z: 0.25 + Math.random() * 0.75 };
+      });
+    };
+
+    const move = (event: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      if (
+        event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom
+      ) {
+        pointer.active = false;
+        return;
+      }
+      pointer.x = event.clientX - rect.left;
+      pointer.y = event.clientY - rect.top;
+      pointer.active = true;
+    };
+    const clearPointer = () => { pointer.active = false; };
+    const draw = () => {
+      ctx.clearRect(0, 0, width, height);
+      for (const dot of particles) {
+        const depth = 0.55 + dot.z * 0.8;
+        const x = dot.x + (pointer.active ? pointer.x - width / 2 : 0) * (dot.z - 0.5) * 0.045;
+        const y = dot.y + (pointer.active ? pointer.y - height / 2 : 0) * (dot.z - 0.5) * 0.045;
+        const dx = x - (pointer.active ? pointer.x : -1000);
+        const dy = y - (pointer.active ? pointer.y : -1000);
+        const distance = Math.hypot(dx, dy);
+        if (!reducedMotion && pointer.active && distance < 155 && distance > 0) {
+          const force = (155 - distance) / 155;
+          dot.vx += (dx / distance) * force * 1.3 * (0.6 + dot.z);
+          dot.vy += (dy / distance) * force * 1.3 * (0.6 + dot.z);
+        }
+        dot.vx += (dot.ox - dot.x) * 0.012;
+        dot.vy += (dot.oy - dot.y) * 0.012;
+        dot.vx *= 0.91;
+        dot.vy *= 0.91;
+        dot.x += dot.vx;
+        dot.y += dot.vy;
+        ctx.beginPath();
+        ctx.fillStyle = `hsla(${dot.hue}, 30%, 42%, ${0.25 + dot.z * 0.3})`;
+        ctx.arc(x, y, dot.r * depth, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const grid = new Map<string, number[]>();
+      particles.forEach((dot, index) => {
+        const key = `${Math.floor(dot.x / 62)}:${Math.floor(dot.y / 62)}`;
+        const cell = grid.get(key);
+        if (cell) cell.push(index);
+        else grid.set(key, [index]);
+      });
+      for (let i = 0; i < particles.length; i += 1) {
+        const dot = particles[i];
+        const cellX = Math.floor(dot.x / 62);
+        const cellY = Math.floor(dot.y / 62);
+        for (let x = cellX - 1; x <= cellX + 1; x += 1) {
+          for (let y = cellY - 1; y <= cellY + 1; y += 1) {
+            for (const j of grid.get(`${x}:${y}`) || []) {
+              if (j <= i) continue;
+              const neighbor = particles[j];
+              const distance = Math.hypot(dot.x - neighbor.x, dot.y - neighbor.y);
+              if (distance < 62) {
+                ctx.beginPath();
+                ctx.strokeStyle = `rgba(104,116,82,${(1 - distance / 62) * 0.18 * Math.min(dot.z, neighbor.z)})`;
+                ctx.lineWidth = 0.7;
+                ctx.moveTo(dot.x, dot.y);
+                ctx.lineTo(neighbor.x, neighbor.y);
+                ctx.stroke();
+              }
+            }
+          }
+        }
+      }
+      if (!reducedMotion) frame = requestAnimationFrame(draw);
+    };
+
+    resize();
+    draw();
+    window.addEventListener('resize', resize);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerleave', clearPointer);
+    window.addEventListener('blur', clearPointer);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerleave', clearPointer);
+      window.removeEventListener('blur', clearPointer);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} aria-hidden="true" className="jsearch-particles pointer-events-auto absolute inset-0 h-full w-full" />;
+};
 
 export const HomePage: React.FC = () => {
-
   const navigate = useNavigate();
-
-  const {
-    executeSearch,
-    setCategory,
-  } = useSearch();
-
+  const { executeSearch, setCategory, clearSearch } = useSearch();
   const websiteStructuredData = useMemo(() => {
     const origin = window.location.origin;
     return {
@@ -37,645 +144,73 @@ export const HomePage: React.FC = () => {
       '@type': 'WebSite',
       name: 'JSearch',
       url: origin,
-      description:
-        'Search web pages, images, news, videos, music platforms, shopping links, and academic research.',
-      potentialAction: {
-        '@type': 'SearchAction',
-        target: `${origin}/search?q={search_term_string}`,
-        'query-input': 'required name=search_term_string',
-      },
+      description: 'Search web pages, images, news, videos, music platforms, shopping links, and academic research.',
+      potentialAction: { '@type': 'SearchAction', target: `${origin}/search?q={search_term_string}`, 'query-input': 'required name=search_term_string' },
     };
   }, []);
 
-
-  /*
-   * ============================================================
-   * HANDLE SEARCH
-   * ============================================================
-   */
-
-  const handleSearch = async (
-    query: string
-  ) => {
-
-    const cleanQuery =
-      query.trim();
-
-
-    /*
-     * Don't search empty text.
-     */
-
-    if (!cleanQuery) {
-      return;
-    }
-
-
-    /*
-     * Execute the REAL Spring Boot
-     * search.
-     *
-     * Our SearchContext expects:
-     *
-     * executeSearch(query, page)
-     *
-     * Page 1 is the first frontend page.
-     */
-
+  const handleSearch = async (query: string) => {
+    const cleanQuery = query.trim();
+    if (!cleanQuery) return;
     setCategory('all');
     await executeSearch(cleanQuery, 1, 'all');
-
-
-    /*
-     * Navigate to the search page.
-     */
-
-    navigate(
-      `/search?q=${encodeURIComponent(cleanQuery)}&category=all`
-    );
-
+    navigate(`/search?q=${encodeURIComponent(cleanQuery)}&category=all`);
   };
 
-
   return (
+    <main className="relative isolate flex min-h-[calc(100vh-8rem)] flex-col items-center overflow-hidden px-5 pb-20 pt-16 sm:pt-24">
+      <SEOHead title="JSearch - A clearer way to search" description="Search web pages, images, news, videos, shopping links, and research from one place." path="/" structuredData={websiteStructuredData} />
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[620px] opacity-80 [mask-image:linear-gradient(to_bottom,black,transparent)]">
+        <ParticleField />
+      </div>
 
-    <div
-      className="
-        relative
-        flex
-        flex-col
-        items-center
-        justify-center
-        min-h-[calc(100vh-8rem)]
-        py-12
-        px-4
-        sm:px-6
-        lg:px-8
-      "
-    >
-
-      <SEOHead
-        title="JSearch - Search the Web"
-        description="Search web pages, images, news, videos, music platforms, shopping links, and academic research with JSearch."
-        path="/"
-        structuredData={websiteStructuredData}
-      />
-
-      {/* =====================================================
-          BACKGROUND EFFECTS
-          ===================================================== */}
-
-      <div
-        className="
-          pointer-events-none
-          absolute
-          top-[-10%]
-          left-[-10%]
-          w-[50%]
-          h-[50%]
-          bg-indigo-900/20
-          rounded-full
-          blur-[140px]
-          dark:block
-          hidden
-        "
-      />
-
-      <div
-        className="
-          pointer-events-none
-          absolute
-          bottom-[-10%]
-          right-[-10%]
-          w-[50%]
-          h-[50%]
-          bg-violet-900/20
-          rounded-full
-          blur-[140px]
-          dark:block
-          hidden
-        "
-      />
-
-
-      {/* =====================================================
-          HERO SECTION
-          ===================================================== */}
-
-      <motion.div
-
-        initial={{
-          opacity: 0,
-          y: -20,
-        }}
-
-        animate={{
-          opacity: 1,
-          y: 0,
-        }}
-
-        transition={{
-          duration: 0.4,
-        }}
-
-        className="
-          w-full
-          max-w-3xl
-          text-center
-          space-y-6
-          z-10
-        "
-      >
-
-        {/* =================================================
-            LOGO
-            ================================================= */}
-
-        <Logo
-          size="xl"
-          showTagline={true}
-        />
-
-
-        {/* =================================================
-            SEARCH BAR
-            ================================================= */}
-
-        <div className="pt-4">
-
-          <SearchBar
-            variant="large"
-            onSearch={handleSearch}
-            autoFocus={true}
-          />
-
-        </div>
-
-
-        {/* =================================================
-            TRENDING SEARCHES
-            ================================================= */}
-
-        <div
-          className="
-            pt-4
-            flex
-            flex-col
-            items-center
-          "
-        >
-
-          <div
-            className="
-              flex
-              items-center
-              gap-1.5
-              text-xs
-              font-bold
-              uppercase
-              tracking-wider
-              text-slate-400
-              mb-3
-            "
-          >
-
-            <TrendingUp
-              className="
-                w-3.5
-                h-3.5
-                text-indigo-400
-              "
-            />
-
-            <span>
-              Explore Topics
-            </span>
-
-          </div>
-
-
-          <div
-            className="
-              flex
-              flex-wrap
-              items-center
-              justify-center
-              gap-2
-              max-w-xl
-            "
-          >
-
-            {TRENDING_SEARCHES.map(
-              (item) => (
-
-                <button
-
-                  key={item.id}
-
-                  onClick={() =>
-                    handleSearch(
-                      item.query
-                    )
-                  }
-
-                  className="
-                    px-4
-                    py-1.5
-                    rounded-full
-                    bg-white/80
-                    dark:bg-white/5
-                    text-xs
-                    font-medium
-                    text-slate-700
-                    dark:text-slate-300
-                    border
-                    border-gray-200/80
-                    dark:border-white/10
-                    hover:border-indigo-400/50
-                    hover:bg-white
-                    dark:hover:bg-white/10
-                    hover:text-indigo-600
-                    dark:hover:text-indigo-400
-                    transition-all
-                    shadow-sm
-                  "
-                >
-
-                  {item.query}
-
-                </button>
-
-              )
-            )}
-
-          </div>
-
-        </div>
-
-
-        <p className="pt-4 text-sm text-slate-500 dark:text-slate-400">
-          Search the web, discover media, and explore topics from one place.
+      <section className="relative z-10 flex w-full max-w-3xl flex-col items-center text-center">
+        <Logo size="xl" showTagline={false} />
+        <h1 className="mt-6 max-w-2xl text-balance text-4xl font-semibold tracking-[-0.045em] text-slate-950 sm:text-6xl dark:text-white">
+          Search the web, <span className="text-slate-500 dark:text-slate-400">your way.</span>
+        </h1>
+        <p className="mt-4 max-w-xl text-pretty text-sm leading-6 text-slate-600 sm:text-base dark:text-slate-400">
+          One search for useful pages, ideas, and answers. Start anywhere.
         </p>
 
-      </motion.div>
+        <div className="mt-9 w-full max-w-2xl">
+          <SearchBar variant="large" onSearch={handleSearch} autoFocus={true} />
+        </div>
 
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-sm text-slate-500 dark:text-slate-400">
+          <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500"><TrendingUp className="h-3.5 w-3.5" /> Try</span>
+          {TRENDING_SEARCHES.slice(0, 5).map((item) => (
+            <button key={item.id} onClick={() => handleSearch(item.query)} className="rounded-full border border-slate-200/80 bg-white/70 px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-slate-400 hover:text-slate-950 dark:border-white/10 dark:bg-white/[0.035] dark:text-slate-300 dark:hover:border-white/25 dark:hover:text-white">
+              {item.query}
+            </button>
+          ))}
+        </div>
+      </section>
 
-      {/* =====================================================
-          FEATURE CARDS
-          ===================================================== */}
+      <section className="relative z-10 mt-20 grid w-full max-w-5xl gap-3 sm:grid-cols-3" aria-label="Search features">
+        {[
+          { title: 'A broader view', body: 'Web, images, news, video, and research results together.', icon: Compass },
+          { title: 'Useful context', body: 'Get a quick overview with links to the original sources.', icon: Search },
+          { title: 'Your preferences', body: 'Choose the appearance and search settings that suit you.', icon: ArrowUpRight },
+        ].map(({ title, body, icon: Icon }, index) => (
+          <article key={title} className="group rounded-2xl border border-slate-200/80 bg-white/65 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] backdrop-blur-sm transition-colors duration-200 hover:border-slate-300 hover:bg-white dark:border-white/[0.09] dark:bg-white/[0.025] dark:hover:border-white/15 dark:hover:bg-white/[0.045]">
+            <div className="mb-6 flex items-center justify-between">
+              <span className="text-[11px] font-medium tracking-[0.14em] text-slate-400 dark:text-slate-500">0{index + 1}</span>
+              <Icon className="h-4 w-4 text-slate-400 transition-colors group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-200" />
+            </div>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</h2>
+            <p className="mt-1.5 text-sm leading-5 text-slate-500 dark:text-slate-400">{body}</p>
+          </article>
+        ))}
+      </section>
 
-      <motion.div
-
-        initial={{
-          opacity: 0,
-          y: 20,
-        }}
-
-        animate={{
-          opacity: 1,
-          y: 0,
-        }}
-
-        transition={{
-          duration: 0.5,
-          delay: 0.2,
-        }}
-
-        className="
-          mt-16
-          w-full
-          max-w-5xl
-          grid
-          grid-cols-1
-          md:grid-cols-3
-          gap-4
-          z-10
-        "
+      <button
+        type="button"
+        onClick={() => { clearSearch(); setCategory('ai'); navigate('/search?category=ai'); }}
+        className="relative z-10 mt-7 inline-flex items-center gap-2 rounded-full border border-[#deddd5] bg-white/70 px-4 py-2 text-sm font-medium text-[#45473f] shadow-sm transition hover:border-[#a5ad96] hover:text-[#4f5d40] dark:border-white/10 dark:bg-white/[0.035] dark:text-slate-300 dark:hover:border-[#858f70] dark:hover:text-[#c6ceb5]"
       >
-
-
-        {/* =================================================
-            AI OVERVIEW
-            ================================================= */}
-
-        <div
-          className="
-            p-5
-            rounded-2xl
-            bg-white
-            dark:bg-[#151518]
-            border
-            border-gray-200/80
-            dark:border-white/10
-            shadow-sm
-            hover:border-indigo-500/30
-            transition-all
-            flex
-            flex-col
-            justify-between
-            group
-          "
-        >
-
-          <div>
-
-            <div
-              className="
-                p-2.5
-                w-fit
-                rounded-xl
-                bg-indigo-100
-                dark:bg-indigo-950/60
-                text-indigo-600
-                dark:text-indigo-400
-                mb-3
-                group-hover:scale-105
-                transition-transform
-              "
-            >
-
-              <Sparkles
-                className="w-5 h-5"
-              />
-
-            </div>
-
-
-            <h4
-              className="
-                font-bold
-                text-gray-900
-                dark:text-white
-                text-base
-              "
-            >
-              AI Overviews
-            </h4>
-
-
-            <p
-              className="
-                mt-1
-                text-xs
-                text-slate-500
-                dark:text-slate-400
-                leading-relaxed
-              "
-            >
-              Get concise, source-linked summaries alongside relevant search results.
-            </p>
-
-          </div>
-
-
-          <span
-            className="
-              mt-4
-              text-[11px]
-              font-bold
-              text-indigo-600
-              dark:text-indigo-400
-              flex
-              items-center
-              gap-1
-            "
-          >
-
-            <span>
-              Understand a topic faster
-            </span>
-
-            <ArrowRight
-              className="
-                w-3
-                h-3
-                group-hover:translate-x-1
-                transition-transform
-              "
-            />
-
-          </span>
-
-        </div>
-
-
-        {/* =================================================
-            SPRING BOOT
-            ================================================= */}
-
-        <div
-          className="
-            p-5
-            rounded-2xl
-            bg-white
-            dark:bg-[#151518]
-            border
-            border-gray-200/80
-            dark:border-white/10
-            shadow-sm
-            hover:border-indigo-500/30
-            transition-all
-            flex
-            flex-col
-            justify-between
-            group
-          "
-        >
-
-          <div>
-
-            <div
-              className="
-                p-2.5
-                w-fit
-                rounded-xl
-                bg-violet-100
-                dark:bg-violet-950/60
-                text-violet-600
-                dark:text-violet-400
-                mb-3
-                group-hover:scale-105
-                transition-transform
-              "
-            >
-
-              <Globe2
-                className="w-5 h-5"
-              />
-
-            </div>
-
-
-            <h4
-              className="
-                font-bold
-                text-gray-900
-                dark:text-white
-                text-base
-              "
-            >
-              Search across topics
-            </h4>
-
-
-            <p
-              className="
-                mt-1
-                text-xs
-                text-slate-500
-                dark:text-slate-400
-                leading-relaxed
-              "
-            >
-
-              Find web pages, images, news, videos, shopping links, and academic research.
-
-            </p>
-
-          </div>
-
-
-          <span
-            className="
-              mt-4
-              text-[11px]
-              font-bold
-              text-violet-600
-              dark:text-violet-400
-              flex
-              items-center
-              gap-1
-            "
-          >
-
-            <span>
-              Explore multiple categories
-            </span>
-
-            <ArrowRight
-              className="
-                w-3
-                h-3
-                group-hover:translate-x-1
-                transition-transform
-              "
-            />
-
-          </span>
-
-        </div>
-
-
-        {/* =================================================
-            MULTI-CATEGORY SEARCH
-            ================================================= */}
-
-        <div
-          className="
-            p-5
-            rounded-2xl
-            bg-white
-            dark:bg-[#151518]
-            border
-            border-gray-200/80
-            dark:border-white/10
-            shadow-sm
-            hover:border-indigo-500/30
-            transition-all
-            flex
-            flex-col
-            justify-between
-            group
-          "
-        >
-
-          <div>
-
-            <div
-              className="
-                p-2.5
-                w-fit
-                rounded-xl
-                bg-indigo-100
-                dark:bg-indigo-950/60
-                text-indigo-600
-                dark:text-indigo-400
-                mb-3
-                group-hover:scale-105
-                transition-transform
-              "
-            >
-
-              <SlidersHorizontal
-                className="w-5 h-5"
-              />
-
-            </div>
-
-
-            <h4
-              className="
-                font-bold
-                text-gray-900
-                dark:text-white
-                text-base
-              "
-            >
-              Search your way
-            </h4>
-
-
-            <p
-              className="
-                mt-1
-                text-xs
-                text-slate-500
-                dark:text-slate-400
-                leading-relaxed
-              "
-            >
-
-              Adjust SafeSearch, language, appearance, and result preferences to suit you.
-
-            </p>
-
-          </div>
-
-
-          <span
-            className="
-              mt-4
-              text-[11px]
-              font-bold
-              text-indigo-600
-              dark:text-indigo-400
-              flex
-              items-center
-              gap-1
-            "
-          >
-
-            <span>
-              Personalize your experience
-            </span>
-
-            <ArrowRight
-              className="
-                w-3
-                h-3
-                group-hover:translate-x-1
-                transition-transform
-              "
-            />
-
-          </span>
-
-        </div>
-
-      </motion.div>
-
-    </div>
-
+        <MessageCircle className="h-4 w-4 text-[#697753] dark:text-[#b5c09b]" /> Ask JSearch AI anything
+      </button>
+    </main>
   );
-
 };

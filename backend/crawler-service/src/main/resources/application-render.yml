@@ -33,7 +33,7 @@ crawl:
 
 search-service:
   base-url: ${SEARCH_SERVICE_BASE_URL}
-  api-key: ${SEARCH_SERVICE_API_KEY:}
+  api-key: ${SEARCH_SERVICE_API_KEY:${JSEARCH_API_KEY:}}
 
 management:
   endpoints:

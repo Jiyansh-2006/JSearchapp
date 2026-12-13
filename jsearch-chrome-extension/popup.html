@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Search with JSearch</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="brand-row">
+        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        <span>JSearch</span>
+      </header>
+      <form id="search-form">
+        <label for="query">Search the web</label>
+        <div class="search-row">
+          <input id="query" name="q" type="search" placeholder="What are you looking for?" autocomplete="off" autofocus />
+          <button type="submit" aria-label="Search">Go</button>
+        </div>
+      </form>
+      <p class="hint">Press <kbd>Enter</kbd> to search. You can also type <kbd>j</kbd> in the address bar.</p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

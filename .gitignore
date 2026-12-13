@@ -40,3 +40,4 @@ Thumbs.db
 /check-key.cjs
 /backend/crawler-service.zip
 /frontend/bun.lock
+.neon

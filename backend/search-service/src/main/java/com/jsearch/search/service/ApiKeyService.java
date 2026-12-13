@@ -18,6 +18,7 @@ import java.util.Optional;
 public class ApiKeyService {
 
     private static final String KEY_PREFIX = "jsk_";
+    private static final String SERVICE_USERNAME = "jsearch-service";
 
     private final ApiKeyRepository apiKeyRepository;
     private final UserRepository userRepository;
@@ -121,6 +122,47 @@ public class ApiKeyService {
         apiKeyRepository.save(apiKey);
 
         return rawKey;
+    }
+
+    @Transactional
+    public void ensureServiceApiKey(String rawKey) {
+        if (rawKey == null || rawKey.isBlank()) {
+            throw new IllegalArgumentException(
+                    "The service API key must be configured."
+            );
+        }
+
+        String keyHash = hashKey(rawKey);
+        Optional<ApiKey> existingKey =
+                apiKeyRepository.findByKeyHash(keyHash);
+
+        if (existingKey.isPresent()) {
+            ApiKey apiKey = existingKey.get();
+            if (apiKey.getRevokedAt() != null) {
+                throw new IllegalStateException(
+                        "The configured service API key is revoked. "
+                                + "Rotate JSEARCH_API_KEY before restarting."
+                );
+            }
+            return;
+        }
+
+        User user = userRepository.findByUsername(SERVICE_USERNAME)
+                .orElseGet(() -> {
+                    User serviceUser = new User();
+                    serviceUser.setUsername(SERVICE_USERNAME);
+                    serviceUser.setPasswordHash("!");
+                    serviceUser.setRole("USER");
+                    serviceUser.setCreatedAt(LocalDateTime.now());
+                    return userRepository.save(serviceUser);
+                });
+
+        ApiKey apiKey = new ApiKey();
+        apiKey.setKeyHash(keyHash);
+        apiKey.setUser(user);
+        apiKey.setRateLimit(100);
+        apiKey.setCreatedAt(LocalDateTime.now());
+        apiKeyRepository.save(apiKey);
     }
 
     /**

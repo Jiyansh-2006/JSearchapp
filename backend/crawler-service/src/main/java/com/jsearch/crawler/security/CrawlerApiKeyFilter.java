@@ -27,7 +27,10 @@ public class CrawlerApiKeyFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return "/v1/crawl/status".equals(request.getServletPath());
+        String path = request.getServletPath();
+        return "/v1/crawl/status".equals(path)
+                || "/actuator/health".equals(path)
+                || path.startsWith("/actuator/health/");
     }
 
     @Override

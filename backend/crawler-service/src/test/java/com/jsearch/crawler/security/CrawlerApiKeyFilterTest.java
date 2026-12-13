@@ -56,6 +56,20 @@ class CrawlerApiKeyFilterTest {
     }
 
     @Test
+    void leavesActuatorHealthEndpointPublic() throws Exception {
+        CrawlerApiKeyFilter filter = new CrawlerApiKeyFilter("");
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/actuator/health");
+        request.setServletPath("/actuator/health");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean chainCalled = new AtomicBoolean();
+        FilterChain chain = (req, res) -> chainCalled.set(true);
+
+        filter.doFilter(request, response, chain);
+
+        assertTrue(chainCalled.get());
+    }
+
+    @Test
     void failsClosedWhenTheKeyIsNotConfigured() throws Exception {
         CrawlerApiKeyFilter filter = new CrawlerApiKeyFilter("");
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/v1/crawl/jobs");
