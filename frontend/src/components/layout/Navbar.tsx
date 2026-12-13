@@ -7,7 +7,6 @@ import {
   Info,
   Sun,
   Moon,
-  Laptop,
   Menu,
   X,
   Home,
@@ -17,10 +16,9 @@ import { useTheme } from '../../context/ThemeContext';
 
 export const Navbar: React.FC = () => {
   const location = useLocation();
-  const { theme, setTheme } = useTheme();
+  const { isDark, setTheme } = useTheme();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [themeDropdownOpen, setThemeDropdownOpen] = useState(false);
 
   const navLinks = [
     { label: 'Home', path: '/', icon: Home },
@@ -30,17 +28,14 @@ export const Navbar: React.FC = () => {
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full backdrop-blur-md bg-white/80 dark:bg-[#0A0A0C]/80 border-b border-gray-200/80 dark:border-white/5 transition-colors duration-200">
+    <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/90 backdrop-blur-md transition-colors duration-200 dark:border-white/[0.08] dark:bg-[#0A0A0C]/90">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        {/* Left: Logo */}
         <div className="flex items-center gap-6">
           <RouterLink to="/" className="flex items-center group">
             <Logo size="sm" />
           </RouterLink>
-
         </div>
 
-        {/* Desktop Nav Links */}
         <nav className="hidden md:flex items-center gap-1">
           {navLinks.map((link) => {
             const Icon = link.icon;
@@ -51,8 +46,8 @@ export const Navbar: React.FC = () => {
                 to={link.path}
                 className={`flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-xl transition-all ${
                   isActive
-                    ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 font-semibold'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-white/5'
+                    ? 'bg-slate-100 text-slate-950 dark:bg-white/10 dark:text-white'
+                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[0.06]'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -62,82 +57,20 @@ export const Navbar: React.FC = () => {
           })}
         </nav>
 
-        {/* Right Controls: Theme Toggle & Mobile Menu */}
         <div className="flex items-center gap-2">
-          {/* Theme Dropdown Toggle */}
-          <div className="relative">
-            <button
-              onClick={() => setThemeDropdownOpen(!themeDropdownOpen)}
-              className="p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors flex items-center justify-center"
-              aria-label="Toggle Theme"
-            >
-              {theme === 'dark' && <Moon className="w-5 h-5 text-indigo-400" />}
-              {theme === 'light' && <Sun className="w-5 h-5 text-amber-500" />}
-              {theme === 'system' && <Laptop className="w-5 h-5 text-blue-500" />}
-            </button>
+          <button
+            type="button"
+            onClick={() => setTheme(isDark ? 'light' : 'dark')}
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[0.06]"
+            aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`}
+            title={`Switch to ${isDark ? 'light' : 'dark'} theme`}
+          >
+            {isDark ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}
+          </button>
 
-            <AnimatePresence>
-              {themeDropdownOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: 8, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                  transition={{ duration: 0.15 }}
-                  className="absolute right-0 mt-2 w-36 bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 p-1.5 z-50"
-                >
-                  <button
-                    onClick={() => {
-                      setTheme('light');
-                      setThemeDropdownOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-xl ${
-                      theme === 'light'
-                        ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
-                        : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700'
-                    }`}
-                  >
-                    <Sun className="w-4 h-4 text-amber-500" />
-                    <span>Light Theme</span>
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setTheme('dark');
-                      setThemeDropdownOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-xl ${
-                      theme === 'dark'
-                        ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
-                        : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700'
-                    }`}
-                  >
-                    <Moon className="w-4 h-4 text-indigo-400" />
-                    <span>Dark Theme</span>
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setTheme('system');
-                      setThemeDropdownOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-xl ${
-                      theme === 'system'
-                        ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
-                        : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700'
-                    }`}
-                  >
-                    <Laptop className="w-4 h-4 text-blue-500" />
-                    <span>System</span>
-                  </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {/* Mobile Hamburger Toggle */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl"
+            className="rounded-xl p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[0.06] md:hidden"
             aria-label="Toggle Navigation Menu"
           >
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -145,14 +78,13 @@ export const Navbar: React.FC = () => {
         </div>
       </div>
 
-      {/* Mobile Menu Overlay */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-4 pt-3 pb-5 space-y-2"
+            className="space-y-2 border-t border-slate-200 bg-white px-4 pb-5 pt-3 dark:border-white/[0.08] dark:bg-[#0A0A0C] md:hidden"
           >
             {navLinks.map((link) => {
               const Icon = link.icon;
@@ -164,16 +96,15 @@ export const Navbar: React.FC = () => {
                   onClick={() => setMobileMenuOpen(false)}
                   className={`flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium ${
                     isActive
-                      ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 font-semibold'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
+                      ? 'bg-slate-100 text-slate-950 dark:bg-white/10 dark:text-white'
+                      : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[0.06]'
                   }`}
                 >
-                  <Icon className="w-5 h-5 text-gray-500 dark:text-gray-400" />
+                  <Icon className="h-5 w-5 text-slate-500 dark:text-slate-400" />
                   <span>{link.label}</span>
                 </RouterLink>
               );
             })}
-
           </motion.div>
         )}
       </AnimatePresence>

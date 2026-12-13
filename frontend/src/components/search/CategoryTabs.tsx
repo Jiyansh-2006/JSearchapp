@@ -19,7 +19,7 @@ interface CategoryTabsProps {
 
 const TABS: { id: CategoryTab; label: string; icon: React.FC<{ className?: string }> }[] = [
   { id: 'all', label: 'All', icon: Globe },
-  { id: 'ai', label: 'AI Overview', icon: Sparkles },
+  { id: 'ai', label: 'AI Chat', icon: Sparkles },
   { id: 'images', label: 'Images', icon: ImageIcon },
   { id: 'news', label: 'News', icon: Newspaper },
   { id: 'videos', label: 'Videos', icon: Video },

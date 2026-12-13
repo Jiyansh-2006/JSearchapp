@@ -6,6 +6,7 @@ import { Layers, RefreshCw, AlertCircle, Search } from 'lucide-react';
 import { SearchBar } from '../components/search/SearchBar';
 import { CategoryTabs } from '../components/search/CategoryTabs';
 import { AIOverviewCard } from '../components/search/AIOverviewCard';
+import { AIChatPanel } from '../components/search/AIChatPanel';
 import { ResultCard } from '../components/search/ResultCard';
 import { MusicQuickLinks } from '../components/search/MusicQuickLinks';
 import { KnowledgePanel } from '../components/search/KnowledgePanel';
@@ -457,6 +458,12 @@ export const ResultsPage: React.FC = () => {
       >
 
 
+        {category === 'ai' && !searchResponse && !loading && !error && (
+          <div className="mx-auto my-4 max-w-3xl">
+            <AIChatPanel />
+          </div>
+        )}
+
         {/* ===================================================
             LOADING
             =================================================== */}
@@ -622,7 +629,7 @@ export const ResultsPage: React.FC = () => {
                 EMPTY RESULTS
                 =============================================== */}
 
-            {displayedResults.length === 0 &&
+            {category !== 'ai' && displayedResults.length === 0 &&
               !hasAIOverview && (
 
               <EmptyState
@@ -642,7 +649,7 @@ export const ResultsPage: React.FC = () => {
                 =============================================== */}
 
             {(displayedResults.length > 0 ||
-              hasAIOverview) && (
+              hasAIOverview || category === 'ai') && (
 
               <div
                 className="
@@ -672,7 +679,11 @@ export const ResultsPage: React.FC = () => {
                       AI OVERVIEW
                       ======================================= */}
 
-                  {searchResponse.aiOverview && (
+                  {category === 'ai' && (
+                    <AIChatPanel initialPrompt={queryParam ? searchResponse.query : ''} />
+                  )}
+
+                  {category !== 'ai' && searchResponse.aiOverview && (
 
                     <AIOverviewCard
                       overview={
